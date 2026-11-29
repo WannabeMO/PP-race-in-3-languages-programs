@@ -3,7 +3,7 @@ use std::time::Instant;
 
 static mut money: u64 = 0;
 
-const AMOUNT_OF_THREADS: u64 = 100;
+const AMOUNT_OF_THREADS: u64 = 1000;
 
 fn main() {
     println!("start");
