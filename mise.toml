@@ -12,3 +12,16 @@ run = "go run ."
 description = "Run the unsafe Go account under the race detector"
 dir = "go"
 run = "go run -race . -variant unsafe"
+
+# command `mise rust:run main`
+# command `mise rust:run unsafe`
+[tasks."rust:run"]
+usage = 'arg "<file>" help="Test file" default="main"'
+description = "Run any rust file"
+dir = "rust"
+run = "rustc ${usage_file?}.rs && ./${usage_file?}"
+
+[tasks."rust:clean"]
+description = "remove binary files"
+dir = "rust"
+run = "rm -f main && rm -f unsafe"
