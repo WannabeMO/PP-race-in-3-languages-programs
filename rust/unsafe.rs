@@ -4,23 +4,27 @@ use std::time::Instant;
 const AMOUNT_OF_THREADS: u64 = 1000;
 
 fn main() {
-    unsafe {
-        let mut money: u64 = 0;
-        println!("start");
-        let now = Instant::now();
+    let mut money: u64 = 0;
+    let addr = &mut money as *mut u64 as usize;
+    let mut threads = Vec::new();
 
-        for _i in 0..AMOUNT_OF_THREADS {
-            thread::spawn(|| add_money(&mut money, 1));
-        }
+    println!("start");
+    let now = Instant::now();
 
-        let elapsed_time = now.elapsed();
-
-        println!("end");
-        println!("Running it took {:?} seconds.", elapsed_time);
-        println!("Final value {:?}", money);
+    for _i in 0..AMOUNT_OF_THREADS {
+        threads.push(thread::spawn(move || {
+            let ptr = addr as *mut u64;
+            unsafe { *ptr += 1 }
+        }));
     }
-}
 
-fn add_money(money: &mut u64, amount: u64) {
-    *money += amount;
+    for thread in threads {
+        thread.join().unwrap();
+    }
+
+    let elapsed_time = now.elapsed();
+
+    println!("end");
+    println!("Running it took {:?} seconds.", elapsed_time);
+    println!("Final amount: {:?}", money);
 }

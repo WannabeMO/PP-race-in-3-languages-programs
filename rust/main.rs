@@ -5,20 +5,24 @@ const AMOUNT_OF_THREADS: u64 = 1000;
 
 fn main() {
     let mut money: u64 = 0;
+    let mut threads = Vec::new();
+
     println!("start");
     let now = Instant::now();
 
     for _i in 0..AMOUNT_OF_THREADS {
-        thread::spawn(|| add_money(&mut money, 1));
+        threads.push(thread::spawn(|| {
+            money += 1;
+        }));
+    }
+
+    for thread in threads {
+        thread.join().unwrap();
     }
 
     let elapsed_time = now.elapsed();
 
     println!("end");
     println!("Running it took {:?} seconds.", elapsed_time);
-    println!("Final value {:?}", money);
-}
-
-fn add_money(money: &mut u64, amount: u64) {
-    *money += amount;
+    println!("Final amount: {:?}", money);
 }
