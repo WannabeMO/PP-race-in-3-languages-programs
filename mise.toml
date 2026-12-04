@@ -24,4 +24,4 @@ run = "rustc ${usage_file?}.rs && ./${usage_file?}"
 [tasks."rust:clean"]
 description = "remove binary files"
 dir = "rust"
-run = "rm -f main && rm -f unsafe"
+run = "rm -f main && rm -f unsafe && rm -f mutex"

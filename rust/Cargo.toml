@@ -10,3 +10,7 @@ path = "main.rs"
 [[bin]]
 name = "unsafe"
 path = "unsafe.rs"
+
+[[bin]]
+name = "mutex"
+path = "mutex.rs"
