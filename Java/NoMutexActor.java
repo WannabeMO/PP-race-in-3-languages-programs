@@ -1,10 +1,10 @@
 package Java;
 import java.lang.Thread;
 
-public class Actor extends Thread{
+public class NoMutexActor extends Thread{
     public Bank bank;
 
-    public Actor(Bank bank){
+    public NoMutexActor(Bank bank){
         this.bank = bank;
     }
 
