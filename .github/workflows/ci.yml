@@ -1,0 +1,55 @@
+# Runs the same mise tasks as locally (see AGENTS.md: mise tasks are the
+# interface to the code). Add a step here when a new check task is added.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise only runs tasks from a config file it trusts
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: go
+      - name: gofmt and go vet
+        run: mise run go:check
+      - name: Run every variant
+        run: |
+          for v in unsafe barrier mutex actor; do
+            mise run go:run "$v"
+            echo
+          done
+      # The repairs must be free of data races: -race exits non-zero if it
+      # finds one. (unsafe and barrier race on purpose, so they are not here.)
+      - name: Race detector on the mutex repair
+        run: mise run go:race mutex
+      - name: Race detector on the actor repair
+        run: mise run go:race actor
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust
+      # main.rs is the program safe Rust refuses to compile, so it is not run here.
+      - name: Run unsafe.rs
+        run: mise run rust:run unsafe
+      - name: Run mutex.rs
+        run: mise run rust:run mutex

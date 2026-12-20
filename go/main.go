@@ -57,7 +57,11 @@ func main() {
 	elapsed := time.Since(t0)
 
 	got, want := acc.Balance(), n*amount
-	fmt.Printf("%d threads tried to deposit %d kr. in the bank account. %d kr. is in the balance, there should be %d kr. "+
-		"This approach has missed %d times, this took %d ms\n",
-		n, amount, got, want, (want-got)/amount, elapsed.Milliseconds())
+	fmt.Printf("variant     %s\n", *variant)
+	fmt.Printf("goroutines  %d\n", n)
+	fmt.Printf("deposit     %d kr. each\n", amount)
+	fmt.Printf("expected    %d kr.\n", want)
+	fmt.Printf("balance     %d kr.\n", got)
+	fmt.Printf("lost        %d of %d deposits\n", (want-got)/amount, n)
+	fmt.Printf("time        %.3f ms\n", float64(elapsed.Microseconds())/1000)
 }

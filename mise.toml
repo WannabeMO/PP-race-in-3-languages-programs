@@ -2,22 +2,36 @@
 java = "27"
 go = "1.27.3"
 rust = "1.98.1"
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
 
+# command `mise run go:run` (unsafe) or `mise run go:run mutex`
 [tasks."go:run"]
-description = "Run the Go program (pass a variant: mise run go:run -- -variant mutex)"
+usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
+description = "Run a Go variant: unsafe (default), barrier, mutex or actor"
 dir = "go"
-run = "go run ."
+run = "go run . -variant ${usage_variant?}"
 
+# command `mise run go:race` (unsafe) or `mise run go:race barrier`
 [tasks."go:race"]
-description = "Run the unsafe Go account under the race detector"
+usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
+description = "Run a Go variant under the race detector (default: unsafe)"
 dir = "go"
-run = "go run -race . -variant unsafe"
+run = "go run -race . -variant ${usage_variant?}"
+
+[tasks."go:check"]
+description = "Check the Go code: gofmt and go vet"
+dir = "go"
+run = [
+  'files=$(gofmt -l .); if [ -n "$files" ]; then echo "Not formatted (run gofmt -w .):"; echo "$files"; exit 1; fi',
+  "go vet ./...",
+]
 
 # command `mise rust:run main`
 # command `mise rust:run unsafe`
 [tasks."rust:run"]
-usage = 'arg "<file>" help="Test file" default="main"'
-description = "Run any rust file"
+usage = 'arg "[file]" help="Rust file to run, without .rs" default="main" { choices "main" "unsafe" "mutex" }'
+description = "Run a Rust file: main (default), unsafe or mutex"
 dir = "rust"
 run = "rustc ${usage_file?}.rs && ./${usage_file?}"
 
@@ -25,3 +39,7 @@ run = "rustc ${usage_file?}.rs && ./${usage_file?}"
 description = "remove binary files"
 dir = "rust"
 run = "rm -f main && rm -f unsafe && rm -f mutex"
+
+[tasks."actions:lint"]
+description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
+run = "actionlint"

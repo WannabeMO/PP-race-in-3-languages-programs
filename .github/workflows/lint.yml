@@ -1,0 +1,31 @@
+# Lints the workflows with actionlint. This is its own file, not a job in
+# ci.yml: if ci.yml is broken, GitHub runs none of its jobs, but this one
+# still runs and points at the error.
+name: Lint workflows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise only runs tasks from a config file it trusts
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: actionlint shellcheck
+      - name: Lint the workflows
+        run: mise run actions:lint
