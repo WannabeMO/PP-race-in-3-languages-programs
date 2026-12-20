@@ -33,6 +33,7 @@ func main() {
 	// account, and add up what every run measured.
 	var (
 		goroutines   int           // goroutines per run
+		balance      int           // the balance after the last run
 		lost         int           // deposits lost over all runs
 		runsWithLoss int           // runs that lost at least one deposit
 		mostLost     int           // the most deposits lost in a single run
@@ -42,6 +43,7 @@ func main() {
 		r := run(*variant)
 
 		goroutines = r.goroutines
+		balance = r.balance
 		lost += r.lost
 		if r.lost > 0 {
 			runsWithLoss++
@@ -56,6 +58,11 @@ func main() {
 	line("goroutines", "%d per run", goroutines)
 	line("deposit", "%d kr. each", amount)
 	line("expected", "%d kr. per run", goroutines*amount)
+	if *runs == 1 {
+		// Over many runs the balance differs from run to run, so it is
+		// only shown for a single run.
+		line("balance", "%d kr.", balance)
+	}
 	line("lost", "%d of %d deposits (%.2f%%)", lost, deposits, percent(lost, deposits))
 	line("runs with loss", "%d of %d (%.1f%%)", runsWithLoss, *runs, percent(runsWithLoss, *runs))
 	line("most lost", "%d in one run", mostLost)
@@ -66,6 +73,7 @@ func main() {
 // result is what one run of the experiment measured.
 type result struct {
 	goroutines int           // how many goroutines deposited
+	balance    int           // the balance afterwards
 	lost       int           // deposits missing from the balance afterwards
 	elapsed    time.Duration // from starting the goroutines until all had finished
 }
@@ -94,6 +102,7 @@ func run(variant string) result {
 	balance := acc.Balance()
 	return result{
 		goroutines: goroutines,
+		balance:    balance,
 		lost:       (goroutines*amount - balance) / amount,
 		elapsed:    elapsed,
 	}
