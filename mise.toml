@@ -3,30 +3,12 @@ java = "27"
 go = "1.27.3"
 rust = "1.98.1"
 
+# command `mise run go:run` (unsafe) or `mise run go:run mutex`
 [tasks."go:run"]
-description = "Run the Go program (pass a variant: mise run go:run -- -variant mutex)"
+usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
+description = "Run a Go variant: unsafe (default), barrier, mutex or actor"
 dir = "go"
-run = "go run ."
-
-[tasks."go:unsafe"]
-description = "Go: 100 goroutines deposit with no synchronisation (deposits get lost)"
-dir = "go"
-run = "go run . -variant unsafe"
-
-[tasks."go:barrier"]
-description = "Go: 2 goroutines with a barrier that forces the lost deposit on every run"
-dir = "go"
-run = "go run . -variant barrier"
-
-[tasks."go:mutex"]
-description = "Go: repair 1, a lock around every access"
-dir = "go"
-run = "go run . -variant mutex"
-
-[tasks."go:actor"]
-description = "Go: repair 2, the balance confined to one goroutine (message passing)"
-dir = "go"
-run = "go run . -variant actor"
+run = "go run . -variant ${usage_variant?}"
 
 # command `mise run go:race` (unsafe) or `mise run go:race barrier`
 [tasks."go:race"]
