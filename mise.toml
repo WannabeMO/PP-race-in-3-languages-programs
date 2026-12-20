@@ -8,10 +8,40 @@ description = "Run the Go program (pass a variant: mise run go:run -- -variant m
 dir = "go"
 run = "go run ."
 
-[tasks."go:race"]
-description = "Run the unsafe Go account under the race detector"
+[tasks."go:unsafe"]
+description = "Go: 100 goroutines deposit with no synchronisation (deposits get lost)"
 dir = "go"
-run = "go run -race . -variant unsafe"
+run = "go run . -variant unsafe"
+
+[tasks."go:barrier"]
+description = "Go: 2 goroutines with a barrier that forces the lost deposit on every run"
+dir = "go"
+run = "go run . -variant barrier"
+
+[tasks."go:mutex"]
+description = "Go: repair 1, a lock around every access"
+dir = "go"
+run = "go run . -variant mutex"
+
+[tasks."go:actor"]
+description = "Go: repair 2, the balance confined to one goroutine (message passing)"
+dir = "go"
+run = "go run . -variant actor"
+
+# command `mise run go:race` (unsafe) or `mise run go:race barrier`
+[tasks."go:race"]
+usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
+description = "Run a Go variant under the race detector (default: unsafe)"
+dir = "go"
+run = "go run -race . -variant ${usage_variant?}"
+
+[tasks."go:check"]
+description = "Check the Go code: gofmt and go vet"
+dir = "go"
+run = [
+  'files=$(gofmt -l .); if [ -n "$files" ]; then echo "Not formatted (run gofmt -w .):"; echo "$files"; exit 1; fi',
+  "go vet ./...",
+]
 
 # command `mise rust:run main`
 # command `mise rust:run unsafe`
