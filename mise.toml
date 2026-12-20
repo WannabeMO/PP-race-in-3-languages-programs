@@ -2,6 +2,8 @@
 java = "27"
 go = "1.27.3"
 rust = "1.98.1"
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
 
 # command `mise run go:run` (unsafe) or `mise run go:run mutex`
 [tasks."go:run"]
@@ -37,3 +39,7 @@ run = "rustc ${usage_file?}.rs && ./${usage_file?}"
 description = "remove binary files"
 dir = "rust"
 run = "rm -f main && rm -f unsafe && rm -f mutex"
+
+[tasks."actions:lint"]
+description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
+run = "actionlint"
