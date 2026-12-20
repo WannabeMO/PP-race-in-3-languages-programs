@@ -19,6 +19,16 @@ description = "Run a Go variant under the race detector (default: unsafe)"
 dir = "go"
 run = "go run -race . -variant ${usage_variant?}"
 
+# command `mise run go:stress` (unsafe, 1000 runs) or `mise run go:stress mutex --runs 5000`
+[tasks."go:stress"]
+usage = '''
+arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }
+flag "--runs <runs>" default="1000" help="How many times to run the experiment"
+'''
+description = "Stress run: a Go variant many times, counting the lost deposits (default: unsafe, 1000 runs)"
+dir = "go"
+run = "go run . -variant ${usage_variant?} -runs ${usage_runs?}"
+
 [tasks."go:check"]
 description = "Check the Go code: gofmt and go vet"
 dir = "go"
