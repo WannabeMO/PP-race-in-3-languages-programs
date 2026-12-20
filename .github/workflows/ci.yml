@@ -35,11 +35,7 @@ jobs:
             echo
           done
       - name: Stress run every variant
-        run: |
-          for v in unsafe barrier mutex actor; do
-            mise run go:stress "$v" --runs 200
-            echo
-          done
+        run: mise run go:stress all --runs 200
       # The repairs must be free of data races: -race exits non-zero if it
       # finds one. (unsafe and barrier race on purpose, so they are not here.)
       - name: Race detector on the mutex repair

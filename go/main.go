@@ -18,56 +18,45 @@ const threads, amount = 100, 10
 var variants = []string{"unsafe", "barrier", "mutex", "actor"}
 
 func main() {
-	variant := flag.String("variant", "unsafe", strings.Join(variants, " | "))
+	variant := flag.String("variant", "unsafe", strings.Join(variants, " | ")+", or all for a table of every variant")
 	runs := flag.Int("runs", 1, "how many times to run the experiment; more than 1 is a stress run")
 	flag.Parse()
 
-	if !slices.Contains(variants, *variant) {
-		fail("unknown variant %q (want %s)", *variant, strings.Join(variants, ", "))
+	if *variant != "all" && !slices.Contains(variants, *variant) {
+		fail("unknown variant %q (want %s or all)", *variant, strings.Join(variants, ", "))
 	}
 	if *runs < 1 {
 		fail("-runs must be at least 1, got %d", *runs)
 	}
 
-	// Run the experiment the given number of times, each time on a fresh
-	// account, and add up what every run measured.
-	var (
-		goroutines   int           // goroutines per run
-		balance      int           // the balance after the last run
-		lost         int           // deposits lost over all runs
-		runsWithLoss int           // runs that lost at least one deposit
-		mostLost     int           // the most deposits lost in a single run
-		total        time.Duration // the time of all runs together
-	)
-	for range *runs {
-		r := run(*variant)
-
-		goroutines = r.goroutines
-		balance = r.balance
-		lost += r.lost
-		if r.lost > 0 {
-			runsWithLoss++
+	if *variant == "all" {
+		var all []stats
+		for _, v := range variants {
+			all = append(all, stress(v, *runs))
 		}
-		mostLost = max(mostLost, r.lost)
-		total += r.elapsed
+		printTable(all)
+	} else {
+		printVariant(stress(*variant, *runs))
 	}
+}
 
-	deposits := *runs * goroutines
-	line("variant", "%s", *variant)
-	line("runs", "%d", *runs)
-	line("goroutines", "%d per run", goroutines)
-	line("deposit", "%d kr. each", amount)
-	line("expected", "%d kr. per run", goroutines*amount)
-	if *runs == 1 {
-		// Over many runs the balance differs from run to run, so it is
-		// only shown for a single run.
-		line("balance", "%d kr.", balance)
+// stress runs the experiment the given number of times, each time on a fresh
+// account, and adds up what every run measured.
+func stress(variant string, runs int) stats {
+	s := stats{variant: variant, runs: runs}
+	for range runs {
+		r := run(variant)
+
+		s.goroutines = r.goroutines
+		s.balance = r.balance
+		s.lost += r.lost
+		if r.lost > 0 {
+			s.runsWithLoss++
+		}
+		s.mostLost = max(s.mostLost, r.lost)
+		s.total += r.elapsed
 	}
-	line("lost", "%d of %d deposits (%.2f%%)", lost, deposits, percent(lost, deposits))
-	line("runs with loss", "%d of %d (%.1f%%)", runsWithLoss, *runs, percent(runsWithLoss, *runs))
-	line("most lost", "%d in one run", mostLost)
-	line("time", "%.3f ms per run on average, %.3f ms in total",
-		ms(total)/float64(*runs), ms(total))
+	return s
 }
 
 // result is what one run of the experiment measured.
@@ -133,15 +122,6 @@ func newAccount(variant string) (acc account.Account, goroutines int, done func(
 	}
 	panic("unknown variant " + variant) // main checks the variant before any run
 }
-
-// line prints one labelled line of the result, with the values aligned.
-func line(label, format string, args ...any) {
-	fmt.Printf("%-15s %s\n", label, fmt.Sprintf(format, args...))
-}
-
-func percent(part, whole int) float64 { return 100 * float64(part) / float64(whole) }
-
-func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 
 // fail prints the message and stops the program with exit status 2,
 // the status Go's flag package uses for bad arguments.
