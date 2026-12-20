@@ -34,6 +34,8 @@ jobs:
             mise run go:run "$v"
             echo
           done
+      - name: Stress run every variant
+        run: mise run go:stress all --runs 200
       # The repairs must be free of data races: -race exits non-zero if it
       # finds one. (unsafe and barrier race on purpose, so they are not here.)
       - name: Race detector on the mutex repair

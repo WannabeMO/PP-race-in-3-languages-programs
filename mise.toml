@@ -5,10 +5,10 @@ rust = "1.98.1"
 actionlint = "1.7.12"
 shellcheck = "0.12.0"
 
-# command `mise run go:run` (unsafe) or `mise run go:run mutex`
+# command `mise run go:run` (unsafe), `mise run go:run mutex` or `mise run go:run all`
 [tasks."go:run"]
-usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
-description = "Run a Go variant: unsafe (default), barrier, mutex or actor"
+usage = 'arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }'
+description = "Run a Go variant: unsafe (default), barrier, mutex, actor, or all for a table"
 dir = "go"
 run = "go run . -variant ${usage_variant?}"
 
@@ -18,6 +18,16 @@ usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsaf
 description = "Run a Go variant under the race detector (default: unsafe)"
 dir = "go"
 run = "go run -race . -variant ${usage_variant?}"
+
+# command `mise run go:stress` (table of every variant, 1000 runs each) or `mise run go:stress mutex --runs 5000`
+[tasks."go:stress"]
+usage = '''
+arg "[variant]" default="all" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }
+flag "--runs <runs>" default="1000" help="How many times to run the experiment"
+'''
+description = "Stress run: a Go variant many times, counting the lost deposits (default: a table of every variant, 1000 runs each)"
+dir = "go"
+run = "go run . -variant ${usage_variant?} -runs ${usage_runs?}"
 
 [tasks."go:check"]
 description = "Check the Go code: gofmt and go vet"
