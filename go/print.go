@@ -1,5 +1,5 @@
 // Printing the stats of a stress run, either as labelled lines for one
-// variant or as a table of several.
+// variant or as a table of several, for each of the two experiments.
 
 package main
 
@@ -10,24 +10,9 @@ import (
 	"time"
 )
 
-// stats adds up what every run of one variant measured.
-type stats struct {
-	variant      string        // which variant was run
-	runs         int           // how many runs
-	goroutines   int           // goroutines per run
-	balance      int           // the balance after the last run
-	lost         int           // deposits lost over all runs
-	runsWithLoss int           // runs that lost at least one deposit
-	mostLost     int           // the most deposits lost in a single run
-	total        time.Duration // the time of all runs together
-}
-
-func (s stats) deposits() int { return s.runs * s.goroutines }
-
-func (s stats) avgMs() float64 { return ms(s.total) / float64(s.runs) }
-
-// printvariant prints the stats of one variant, one labelled line per value.
-func printVariant(s stats) {
+// printDeposit prints the deposit stats of one variant, one labelled line per value.
+func printDeposit(s depositStats) {
+	deposits := s.runs * s.goroutines
 	line("variant", "%s", s.variant)
 	line("runs", "%d", s.runs)
 	line("goroutines", "%d per run", s.goroutines)
@@ -38,24 +23,59 @@ func printVariant(s stats) {
 		// only shown for a single run.
 		line("balance", "%d kr.", s.balance)
 	}
-	line("lost", "%d of %d deposits (%.2f%%)", s.lost, s.deposits(), percent(s.lost, s.deposits()))
+	line("lost", "%d of %d deposits (%.2f%%)", s.lost, deposits, percent(s.lost, deposits))
 	line("runs with loss", "%d of %d (%.1f%%)", s.runsWithLoss, s.runs, percent(s.runsWithLoss, s.runs))
 	line("most lost", "%d in one run", s.mostLost)
-	line("time", "%.3f ms per run on average, %.3f ms in total", s.avgMs(), ms(s.total))
+	line("time", "%.3f ms per run on average, %.3f ms in total", avgMs(s.total, s.runs), ms(s.total))
 }
 
-// printTable prints the stats of several variants as a table, one row per
-// variant. Every variant has the same number of runs.
-func printTable(all []stats) {
+// printDepositTable prints the deposit stats of several variants as a table,
+// one row per variant. Every variant has the same number of runs.
+func printDepositTable(all []depositStats) {
 	fmt.Printf("%d runs of each variant, each goroutine depositing %d kr.\n\n", all[0].runs, amount)
 	t := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(t, "Variant\tGoroutines\tDeposits lost\tRuns with a loss\tMost lost in one run\tAvg. time per run")
 	for _, s := range all {
+		deposits := s.runs * s.goroutines
 		fmt.Fprintf(t, "%s\t%d\t%d of %d (%.2f%%)\t%d (%.1f%%)\t%d\t%.3f ms\n",
 			s.variant, s.goroutines,
-			s.lost, s.deposits(), percent(s.lost, s.deposits()),
+			s.lost, deposits, percent(s.lost, deposits),
 			s.runsWithLoss, percent(s.runsWithLoss, s.runs),
-			s.mostLost, s.avgMs())
+			s.mostLost, avgMs(s.total, s.runs))
+	}
+	t.Flush()
+}
+
+// printWithdraw prints the withdraw stats of one variant, one labelled line per value.
+func printWithdraw(s withdrawStats) {
+	line("variant", "%s", s.variant)
+	line("runs", "%d", s.runs)
+	line("goroutines", "%d per run", s.goroutines)
+	line("withdrawal", "%d kr. each", amount)
+	line("start balance", "%d kr. per run", s.allowed*amount)
+	line("allowed", "%d per run", s.allowed)
+	if s.runs == 1 {
+		// As for deposits: these differ from run to run.
+		line("succeeded", "%d", s.succeeded)
+		line("balance", "%d kr.", s.balance)
+	}
+	line("overdrawn", "%d of %d runs (%.1f%%)", s.runsOverdrawn, s.runs, percent(s.runsOverdrawn, s.runs))
+	line("too many", "%d over all runs", s.tooMany)
+	line("lowest", "%d kr. after one run", s.lowest)
+	line("time", "%.3f ms per run on average, %.3f ms in total", avgMs(s.total, s.runs), ms(s.total))
+}
+
+// printWithdrawTable prints the withdraw stats of several variants as a table,
+// one row per variant. Every variant has the same number of runs.
+func printWithdrawTable(all []withdrawStats) {
+	fmt.Printf("%d runs of each variant, each goroutine withdrawing %d kr. from an account that covers half of them\n\n", all[0].runs, amount)
+	t := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(t, "Variant\tGoroutines\tRuns overdrawn\tWithdrawals too many\tLowest balance\tAvg. time per run")
+	for _, s := range all {
+		fmt.Fprintf(t, "%s\t%d\t%d (%.1f%%)\t%d\t%d kr.\t%.3f ms\n",
+			s.variant, s.goroutines,
+			s.runsOverdrawn, percent(s.runsOverdrawn, s.runs),
+			s.tooMany, s.lowest, avgMs(s.total, s.runs))
 	}
 	t.Flush()
 }
@@ -66,5 +86,7 @@ func line(label, format string, args ...any) {
 }
 
 func percent(part, whole int) float64 { return 100 * float64(part) / float64(whole) }
+
+func avgMs(total time.Duration, runs int) float64 { return ms(total) / float64(runs) }
 
 func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }

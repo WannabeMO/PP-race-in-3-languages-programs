@@ -23,7 +23,8 @@ func (a *Unsafe) Deposit(amount int) {
 }
 
 // Withdraw checks and then acts. Even with a lock around each access,
-// another goroutine can withdraw between the check and the act (a race condition).
+// another goroutine can withdraw between the check and the act (a race
+// condition): see CheckThenAct.
 func (a *Unsafe) Withdraw(amount int) bool {
 	if a.balance < amount {
 		return false

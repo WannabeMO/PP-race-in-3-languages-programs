@@ -31,17 +31,33 @@ jobs:
       - name: Run every variant
         run: |
           for v in unsafe barrier mutex actor; do
-            mise run go:run "$v"
+            mise run go:deposit "$v"
+            echo
+          done
+          for v in check-then-act check-then-act-barrier mutex actor; do
+            mise run go:withdraw "$v"
             echo
           done
       - name: Stress run every variant
-        run: mise run go:stress all --runs 200
+        run: |
+          mise run go:deposit all --runs 200
+          echo
+          mise run go:withdraw all --runs 200
       # The repairs must be free of data races: -race exits non-zero if it
       # finds one. (unsafe and barrier race on purpose, so they are not here.)
       - name: Race detector on the mutex repair
-        run: mise run go:race mutex
+        run: |
+          mise run go:deposit mutex --race
+          mise run go:withdraw mutex --race
       - name: Race detector on the actor repair
-        run: mise run go:race actor
+        run: |
+          mise run go:deposit actor --race
+          mise run go:withdraw actor --race
+      # check-then-act overdraws the account on every run, but locks every
+      # access, so -race finds nothing and this step passes: the race
+      # detector cannot see a race condition.
+      - name: Race detector on check-then-act (overdraws, but no data race)
+        run: mise run go:withdraw check-then-act-barrier --race
 
   rust:
     runs-on: ubuntu-latest

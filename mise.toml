@@ -5,29 +5,36 @@ rust = "1.98.1"
 actionlint = "1.7.12"
 shellcheck = "0.12.0"
 
-# command `mise run go:run` (unsafe), `mise run go:run mutex` or `mise run go:run all`
-[tasks."go:run"]
-usage = 'arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }'
-description = "Run a Go variant: unsafe (default), barrier, mutex, actor, or all for a table"
-dir = "go"
-run = "go run . -variant ${usage_variant?}"
+# The Go program has two experiments, one task each:
+#   go:deposit: every goroutine deposits at once; shows the data race.
+#   go:withdraw: every goroutine withdraws at once from an account that covers
+#     half of them; shows the race condition.
+# Both take a variant (or all for a table), --runs for a stress run and
+# --race to run under the race detector.
 
-# command `mise run go:race` (unsafe) or `mise run go:race barrier`
-[tasks."go:race"]
-usage = 'arg "[variant]" default="unsafe" help="Variant to run" { choices "unsafe" "barrier" "mutex" "actor" }'
-description = "Run a Go variant under the race detector (default: unsafe)"
-dir = "go"
-run = "go run -race . -variant ${usage_variant?}"
-
-# command `mise run go:stress` (table of every variant, 1000 runs each) or `mise run go:stress mutex --runs 5000`
-[tasks."go:stress"]
+# command `mise run go:deposit` (unsafe), `mise run go:deposit barrier --race`
+# or `mise run go:deposit all --runs 1000` (the stress table)
+[tasks."go:deposit"]
 usage = '''
-arg "[variant]" default="all" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }
-flag "--runs <runs>" default="1000" help="How many times to run the experiment"
+arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }
+flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
+flag "--race" help="Run under the race detector"
 '''
-description = "Stress run: a Go variant many times, counting the lost deposits (default: a table of every variant, 1000 runs each)"
+description = "Go deposit experiment: goroutines deposit at once, counting lost deposits (the data race)"
 dir = "go"
-run = "go run . -variant ${usage_variant?} -runs ${usage_runs?}"
+run = "go run ${usage_race:+-race} . -experiment deposit -variant ${usage_variant?} -runs ${usage_runs?}"
+
+# command `mise run go:withdraw` (check-then-act), `mise run go:withdraw check-then-act-barrier --race`
+# or `mise run go:withdraw all --runs 1000` (the stress table)
+[tasks."go:withdraw"]
+usage = '''
+arg "[variant]" default="check-then-act" help="Variant to run, or all for a table" { choices "check-then-act" "check-then-act-barrier" "mutex" "actor" "all" }
+flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
+flag "--race" help="Run under the race detector"
+'''
+description = "Go withdraw experiment: goroutines withdraw at once, counting overdrawn runs (the race condition)"
+dir = "go"
+run = "go run ${usage_race:+-race} . -experiment withdraw -variant ${usage_variant?} -runs ${usage_runs?}"
 
 [tasks."go:check"]
 description = "Check the Go code: gofmt and go vet"
