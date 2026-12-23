@@ -7,98 +7,74 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"race/account"
 )
 
 const threads, amount = 100, 10
 
-// variants are the versions of the account that can be run.
-var variants = []string{"unsafe", "barrier", "mutex", "actor"}
+// The two experiments, each with the variants of the account it can run.
+// deposit (deposit.go) shows the data race: deposits are lost.
+// withdraw (withdraw.go) shows the race condition: the account is overdrawn.
+var (
+	depositVariants  = []string{"unsafe", "barrier", "mutex", "actor"}
+	withdrawVariants = []string{"check-then-act", "check-then-act-barrier", "mutex", "actor"}
+)
 
 func main() {
-	variant := flag.String("variant", "unsafe", strings.Join(variants, " | ")+", or all for a table of every variant")
+	experiment := flag.String("experiment", "deposit", "deposit or withdraw")
+	variant := flag.String("variant", "", "the variant to run, or all for a table of every variant (default: the experiment's first variant)")
 	runs := flag.Int("runs", 1, "how many times to run the experiment; more than 1 is a stress run")
 	flag.Parse()
 
+	var variants []string
+	switch *experiment {
+	case "deposit":
+		variants = depositVariants
+	case "withdraw":
+		variants = withdrawVariants
+	default:
+		fail("unknown experiment %q (want deposit or withdraw)", *experiment)
+	}
+	if *variant == "" {
+		*variant = variants[0]
+	}
 	if *variant != "all" && !slices.Contains(variants, *variant) {
-		fail("unknown variant %q (want %s or all)", *variant, strings.Join(variants, ", "))
+		fail("unknown variant %q for the %s experiment (want %s or all)", *variant, *experiment, strings.Join(variants, ", "))
 	}
 	if *runs < 1 {
 		fail("-runs must be at least 1, got %d", *runs)
 	}
 
-	if *variant == "all" {
-		var all []stats
+	if *variant != "all" {
+		variants = []string{*variant}
+	}
+	switch *experiment {
+	case "deposit":
+		var all []depositStats
 		for _, v := range variants {
-			all = append(all, stress(v, *runs))
+			all = append(all, depositStress(v, *runs))
 		}
-		printTable(all)
-	} else {
-		printVariant(stress(*variant, *runs))
-	}
-}
-
-// stress runs the experiment the given number of times, each time on a fresh
-// account, and adds up what every run measured.
-func stress(variant string, runs int) stats {
-	s := stats{variant: variant, runs: runs}
-	for range runs {
-		r := run(variant)
-
-		s.goroutines = r.goroutines
-		s.balance = r.balance
-		s.lost += r.lost
-		if r.lost > 0 {
-			s.runsWithLoss++
+		if len(all) == 1 {
+			printDeposit(all[0])
+		} else {
+			printDepositTable(all)
 		}
-		s.mostLost = max(s.mostLost, r.lost)
-		s.total += r.elapsed
-	}
-	return s
-}
-
-// result is what one run of the experiment measured.
-type result struct {
-	goroutines int           // how many goroutines deposited
-	balance    int           // the balance afterwards
-	lost       int           // deposits missing from the balance afterwards
-	elapsed    time.Duration // from starting the goroutines until all had finished
-}
-
-// run does the experiment once, on a fresh account: every goroutine deposits
-// amount at the same moment, and the result says how many deposits were lost.
-func run(variant string) result {
-	acc, goroutines, done := newAccount(variant)
-	// done runs when run returns, after Balance below has been read
-	// (for the actor, done is Close, and Balance after Close would panic).
-	defer done()
-
-	start := make(chan struct{}) // start gate: release every goroutine at once
-	var wg sync.WaitGroup
-	t0 := time.Now()
-	for range goroutines {
-		wg.Go(func() {
-			<-start
-			acc.Deposit(amount)
-		})
-	}
-	close(start)
-	wg.Wait()
-	elapsed := time.Since(t0)
-
-	balance := acc.Balance()
-	return result{
-		goroutines: goroutines,
-		balance:    balance,
-		lost:       (goroutines*amount - balance) / amount,
-		elapsed:    elapsed,
+	case "withdraw":
+		var all []withdrawStats
+		for _, v := range variants {
+			all = append(all, withdrawStress(v, *runs))
+		}
+		if len(all) == 1 {
+			printWithdraw(all[0])
+		} else {
+			printWithdrawTable(all)
+		}
 	}
 }
 
 // newAccount returns a fresh account of the given variant, how many
-// goroutines deposit into it, and what to call once the run is over.
+// goroutines use it, and what to call once the run is over.
 func newAccount(variant string) (acc account.Account, goroutines int, done func()) {
 	switch variant {
 	case "unsafe":
@@ -112,6 +88,18 @@ func newAccount(variant string) (acc account.Account, goroutines int, done func(
 		acc := &account.Unsafe{BetweenReadAndWrite: func() {
 			bothRead.Done() // this goroutine has read the balance
 			bothRead.Wait() // wait until the other one has read it too
+		}}
+		return acc, 2, func() {}
+	case "check-then-act":
+		return &account.CheckThenAct{}, threads, func() {}
+	case "check-then-act-barrier":
+		// The same trick for Withdraw: both goroutines pass the check
+		// before either subtracts, so the account is overdrawn on every run.
+		var bothChecked sync.WaitGroup
+		bothChecked.Add(2)
+		acc := &account.CheckThenAct{BetweenCheckAndAct: func() {
+			bothChecked.Done() // this goroutine has passed the check
+			bothChecked.Wait() // wait until the other one has passed it too
 		}}
 		return acc, 2, func() {}
 	case "mutex":
