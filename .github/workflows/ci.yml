@@ -30,11 +30,11 @@ jobs:
         run: mise run go:check
       - name: Run every variant
         run: |
-          for v in unsafe barrier mutex actor; do
+          for v in unsafe barrier mutex actor cas; do
             mise run go:deposit "$v"
             echo
           done
-          for v in check-then-act check-then-act-barrier mutex actor; do
+          for v in check-then-act check-then-act-barrier mutex actor cas; do
             mise run go:withdraw "$v"
             echo
           done
@@ -53,6 +53,14 @@ jobs:
         run: |
           mise run go:deposit actor --race
           mise run go:withdraw actor --race
+      - name: Race detector on the compare-and-set repair
+        run: |
+          mise run go:deposit cas --race
+          mise run go:withdraw cas --race
+      # Only checks that the benchmark runs and the balances add up; CI
+      # machines are too noisy for the timings to mean anything.
+      - name: Benchmark (short)
+        run: mise run go:bench --cpu 1,4
       # check-then-act overdraws the account on every run, but locks every
       # access, so -race finds nothing and this step passes: the race
       # detector cannot see a race condition.

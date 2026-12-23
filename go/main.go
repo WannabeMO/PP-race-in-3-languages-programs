@@ -17,8 +17,8 @@ const threads, amount = 100, 10
 // deposit (deposit.go) shows the data race: deposits are lost.
 // withdraw (withdraw.go) shows the race condition: the account is overdrawn.
 var (
-	depositVariants  = []string{"unsafe", "barrier", "mutex", "actor"}
-	withdrawVariants = []string{"check-then-act", "check-then-act-barrier", "mutex", "actor"}
+	depositVariants  = []string{"unsafe", "barrier", "mutex", "actor", "cas"}
+	withdrawVariants = []string{"check-then-act", "check-then-act-barrier", "mutex", "actor", "cas"}
 )
 
 func main() {
@@ -107,6 +107,8 @@ func newAccount(variant string) (acc account.Account, goroutines int, done func(
 	case "actor":
 		a := account.NewActor()
 		return a, threads, a.Close
+	case "cas":
+		return &account.CAS{}, threads, func() {}
 	}
 	panic("unknown variant " + variant) // main checks the variant before any run
 }
