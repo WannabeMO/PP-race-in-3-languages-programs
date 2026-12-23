@@ -1,5 +1,5 @@
-// Package account holds the shared bank account in several versions:
-// unsafe, check-then-act, and the two repairs, mutex and actor.
+// Package account holds the shared bank account in several versions,
+// each in its own file.
 package account
 
 type Account interface {

@@ -16,7 +16,7 @@ shellcheck = "0.12.0"
 # or `mise run go:deposit all --runs 1000` (the stress table)
 [tasks."go:deposit"]
 usage = '''
-arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "all" }
+arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "cas" "all" }
 flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
 flag "--race" help="Run under the race detector"
 '''
@@ -28,13 +28,20 @@ run = "go run ${usage_race:+-race} . -experiment deposit -variant ${usage_varian
 # or `mise run go:withdraw all --runs 1000` (the stress table)
 [tasks."go:withdraw"]
 usage = '''
-arg "[variant]" default="check-then-act" help="Variant to run, or all for a table" { choices "check-then-act" "check-then-act-barrier" "mutex" "actor" "all" }
+arg "[variant]" default="check-then-act" help="Variant to run, or all for a table" { choices "check-then-act" "check-then-act-barrier" "mutex" "actor" "cas" "all" }
 flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
 flag "--race" help="Run under the race detector"
 '''
 description = "Go withdraw experiment: goroutines withdraw at once, counting overdrawn runs (the race condition)"
 dir = "go"
 run = "go run ${usage_race:+-race} . -experiment withdraw -variant ${usage_variant?} -runs ${usage_runs?}"
+
+# command `mise run go:bench` or `mise run go:bench --cpu 1,4,16`
+[tasks."go:bench"]
+usage = 'flag "--cpu <list>" default="1,2,4,8,16" help="How many goroutines deposit at once, comma-separated: one benchmark run for each"'
+description = "Go benchmark: one Deposit on mutex, cas and actor, with more and more goroutines depositing at once (contention)"
+dir = "go"
+run = "go test ./account -run '^$' -bench . -cpu ${usage_cpu?}"
 
 [tasks."go:check"]
 description = "Check the Go code: gofmt and go vet"
