@@ -11,7 +11,7 @@ import (
 	"race/account"
 )
 
-const threads, amount = 100, 10
+const threads, amount = 100, 1
 
 // The two experiments, each with the variants of the account it can run.
 // deposit (deposit.go) shows the data race: deposits are lost.
