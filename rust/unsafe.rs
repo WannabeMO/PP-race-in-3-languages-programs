@@ -2,7 +2,7 @@ use std::sync::{Arc, Barrier};
 use std::thread::{self};
 use std::time::Instant;
 
-const AMOUNT_OF_THREADS: u64 = 10000;
+const AMOUNT_OF_THREADS: u64 = 1000;
 const AMOUNT_OF_MONEY: u64 = 1;
 
 fn main() {
