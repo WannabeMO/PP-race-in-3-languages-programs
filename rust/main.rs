@@ -2,6 +2,7 @@ use std::thread;
 use std::time::Instant;
 
 const AMOUNT_OF_THREADS: u64 = 1000;
+const AMOUNT_OF_MONEY: u64 = 1;
 
 fn main() {
     let mut money: u64 = 0;
@@ -12,7 +13,7 @@ fn main() {
 
     for _i in 0..AMOUNT_OF_THREADS {
         threads.push(thread::spawn(|| {
-            money += 1;
+            money += AMOUNT_OF_MONEY;
         }));
     }
 

@@ -3,6 +3,7 @@ use std::thread;
 use std::time::Instant;
 
 const AMOUNT_OF_THREADS: u64 = 1000;
+const AMOUNT_OF_MONEY: u64 = 1;
 
 fn main() {
     let money = Arc::new(Mutex::new(0));
@@ -15,7 +16,7 @@ fn main() {
         let money = Arc::clone(&money);
         threads.push(thread::spawn(move || {
             let mut money = money.lock().unwrap();
-            *money += 1;
+            *money += AMOUNT_OF_MONEY;
         }));
     }
 
@@ -26,7 +27,7 @@ fn main() {
     let elapsed_time = now.elapsed();
 
     println!("end");
-    println!("Running it took {:?} seconds.", elapsed_time);
+    println!("Running it took {:?}.", elapsed_time);
     let money = *money.lock().unwrap();
     println!("Final amount: {:?}", money);
 }
