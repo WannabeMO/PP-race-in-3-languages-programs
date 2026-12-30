@@ -56,17 +56,22 @@ run = [
 # command `mise rust:run unsafe --runs 1000`
 [tasks."rust:run"]
 usage = '''
-arg "[file]" help="Rust file to run, without .rs" default="main" { choices "main" "unsafe" "barrier" "mutex" }
+arg "[variant]" help="What to run: main, unsafe, barrier (unsafe.rs with a barrier between the read and the write) or mutex" default="main" { choices "main" "unsafe" "barrier" "mutex" }
 flag "--runs <runs>" default="1" help="How many runs, passed to the program as its first command line argument"
 '''
-description = "Run a Rust file: main (default), unsafe, barrier or mutex"
+description = "Run a Rust variant: main (default), unsafe, barrier or mutex"
 dir = "rust"
-run = "rustc ${usage_file?}.rs && ./${usage_file?} ${usage_runs?}"
+# barrier is a variant of unsafe.rs, so it compiles unsafe.rs and passes the variant on.
+run = '''
+file=${usage_variant?}
+[ "$file" = barrier ] && file=unsafe
+rustc "$file.rs" && "./$file" ${usage_runs?} ${usage_variant?}
+'''
 
 [tasks."rust:clean"]
 description = "remove binary files"
 dir = "rust"
-run = "rm -f main unsafe barrier mutex"
+run = "rm -f main unsafe mutex"
 
 [tasks."actions:lint"]
 description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"

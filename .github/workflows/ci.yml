@@ -77,7 +77,7 @@ jobs:
       # main.rs is the program safe Rust refuses to compile, so it is not run here.
       - name: Run unsafe.rs
         run: mise run rust:run unsafe
-      - name: Run barrier.rs
+      - name: Run unsafe.rs with the barrier
         run: mise run rust:run barrier
       - name: Run mutex.rs
         run: mise run rust:run mutex

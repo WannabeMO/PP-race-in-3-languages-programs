@@ -12,9 +12,5 @@ name = "unsafe"
 path = "unsafe.rs"
 
 [[bin]]
-name = "barrier"
-path = "barrier.rs"
-
-[[bin]]
 name = "mutex"
 path = "mutex.rs"
