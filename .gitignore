@@ -1,1 +1,5 @@
 rust/target
+# Binaries that mise run rust:run builds next to the source files
+rust/main
+rust/unsafe
+rust/mutex
