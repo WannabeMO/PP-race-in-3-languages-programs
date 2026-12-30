@@ -72,13 +72,13 @@ run = "rm -f main && rm -f unsafe && rm -f mutex"
 description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
 run = "actionlint"
 
-# mise run java:run
-# mise run java:run -- -variant unsafe
-# mise run java:run -- -variant mutex
-# mise run java:run -- -variant confinement
-# mise run java:run -- -runs 1000
-# mise run java:run -- -variant unsafe -runs 1000
+# command `mise run java:run` (all variants), `mise run java:run unsafe`
+# or `mise run java:run unsafe --runs 1000` (a stress run)
 [tasks."java:run"]
-description = "Run the Java program (mise run java:run -- -variant mutex -runs 1000)"
+usage = '''
+arg "[variant]" default="main" help="Variant to run, or main for all of them" { choices "unsafe" "mutex" "confinement" "main" }
+flag "--runs <runs>" default="1" help="How many times to run each variant; more than 1 is a stress run"
+'''
+description = "Run the Java program: unsafe, mutex, confinement, or main for all of them"
 dir = "Java"
-run = '"{{env.JAVA_HOME}}/bin/java" Main.java'
+run = '"{{env.JAVA_HOME}}/bin/java" Main.java -variant ${usage_variant?} -runs ${usage_runs?}'
