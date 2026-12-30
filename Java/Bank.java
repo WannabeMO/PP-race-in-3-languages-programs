@@ -1,7 +1,8 @@
 package Java;
 
+//The bank account that the unsafe and mutex threads share
 public class Bank {
 
-    //Bank start with amount 0;
+    //The balance in kr. The account starts at 0
     public int amount = 0;
 }

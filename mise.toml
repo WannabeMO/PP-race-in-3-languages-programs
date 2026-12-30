@@ -12,3 +12,8 @@ run = "go run ."
 description = "Run the unsafe Go account under the race detector"
 dir = "go"
 run = "go run -race . -variant unsafe"
+
+[tasks."java:run"]
+description = "Run the Java program (mise run java:run -- -variant mutex -runs 1000)"
+dir = "Java"
+run = '"{{env.JAVA_HOME}}/bin/java" Main.java'
