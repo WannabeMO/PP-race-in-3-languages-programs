@@ -71,3 +71,14 @@ run = "rm -f main && rm -f unsafe && rm -f mutex"
 [tasks."actions:lint"]
 description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
 run = "actionlint"
+
+# mise run java:run
+# mise run java:run -- -variant unsafe
+# mise run java:run -- -variant mutex
+# mise run java:run -- -variant confinement
+# mise run java:run -- -runs 1000
+# mise run java:run -- -variant unsafe -runs 1000
+[tasks."java:run"]
+description = "Run the Java program (mise run java:run -- -variant mutex -runs 1000)"
+dir = "Java"
+run = '"{{env.JAVA_HOME}}/bin/java" Main.java'
