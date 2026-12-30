@@ -1,0 +1,81 @@
+# Runs the same mise tasks as locally (see AGENTS.md: mise tasks are the
+# interface to the code). Add a step here when a new check task is added.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise only runs tasks from a config file it trusts
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: go
+      - name: gofmt and go vet
+        run: mise run go:check
+      - name: Run every variant
+        run: |
+          for v in unsafe barrier mutex actor cas; do
+            mise run go:deposit "$v"
+            echo
+          done
+          for v in check-then-act check-then-act-barrier mutex actor cas; do
+            mise run go:withdraw "$v"
+            echo
+          done
+      - name: Stress run every variant
+        run: |
+          mise run go:deposit all --runs 200
+          echo
+          mise run go:withdraw all --runs 200
+      # The repairs must be free of data races: -race exits non-zero if it
+      # finds one. (unsafe and barrier race on purpose, so they are not here.)
+      - name: Race detector on the mutex repair
+        run: |
+          mise run go:deposit mutex --race
+          mise run go:withdraw mutex --race
+      - name: Race detector on the actor repair
+        run: |
+          mise run go:deposit actor --race
+          mise run go:withdraw actor --race
+      - name: Race detector on the compare-and-set repair
+        run: |
+          mise run go:deposit cas --race
+          mise run go:withdraw cas --race
+      # Only checks that the benchmark runs and the balances add up; CI
+      # machines are too noisy for the timings to mean anything.
+      - name: Benchmark (short)
+        run: mise run go:bench --cpu 1,4
+      # check-then-act overdraws the account on every run, but locks every
+      # access, so -race finds nothing and this step passes: the race
+      # detector cannot see a race condition.
+      - name: Race detector on check-then-act (overdraws, but no data race)
+        run: mise run go:withdraw check-then-act-barrier --race
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust
+      # main.rs is the program safe Rust refuses to compile, so it is not run here.
+      - name: Run unsafe.rs
+        run: mise run rust:run unsafe
+      - name: Run mutex.rs
+        run: mise run rust:run mutex

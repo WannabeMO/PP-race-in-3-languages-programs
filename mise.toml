@@ -2,18 +2,72 @@
 java = "27"
 go = "1.27.3"
 rust = "1.98.1"
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
 
-[tasks."go:run"]
-description = "Run the Go program (pass a variant: mise run go:run -- -variant mutex)"
+# The Go program has two experiments, one task each:
+#   go:deposit: every goroutine deposits at once; shows the data race.
+#   go:withdraw: every goroutine withdraws at once from an account that covers
+#     half of them; shows the race condition.
+# Both take a variant (or all for a table), --runs for a stress run and
+# --race to run under the race detector.
+
+# command `mise run go:deposit` (unsafe), `mise run go:deposit barrier --race`
+# or `mise run go:deposit all --runs 1000` (the stress table)
+[tasks."go:deposit"]
+usage = '''
+arg "[variant]" default="unsafe" help="Variant to run, or all for a table" { choices "unsafe" "barrier" "mutex" "actor" "cas" "all" }
+flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
+flag "--race" help="Run under the race detector"
+'''
+description = "Go deposit experiment: goroutines deposit at once, counting lost deposits (the data race)"
 dir = "go"
-run = "go run ."
+run = "go run ${usage_race:+-race} . -experiment deposit -variant ${usage_variant?} -runs ${usage_runs?}"
 
-[tasks."go:race"]
-description = "Run the unsafe Go account under the race detector"
+# command `mise run go:withdraw` (check-then-act), `mise run go:withdraw check-then-act-barrier --race`
+# or `mise run go:withdraw all --runs 1000` (the stress table)
+[tasks."go:withdraw"]
+usage = '''
+arg "[variant]" default="check-then-act" help="Variant to run, or all for a table" { choices "check-then-act" "check-then-act-barrier" "mutex" "actor" "cas" "all" }
+flag "--runs <runs>" default="1" help="How many times to run the experiment; more than 1 is a stress run"
+flag "--race" help="Run under the race detector"
+'''
+description = "Go withdraw experiment: goroutines withdraw at once, counting overdrawn runs (the race condition)"
 dir = "go"
-run = "go run -race . -variant unsafe"
+run = "go run ${usage_race:+-race} . -experiment withdraw -variant ${usage_variant?} -runs ${usage_runs?}"
 
-[tasks."java:run"]
-description = "Run the Java program (mise run java:run -- -variant mutex -runs 1000)"
-dir = "Java"
-run = '"{{env.JAVA_HOME}}/bin/java" Main.java'
+# command `mise run go:bench` or `mise run go:bench --cpu 1,4,16`
+[tasks."go:bench"]
+usage = 'flag "--cpu <list>" default="1,2,4,8,16" help="How many goroutines deposit at once, comma-separated: one benchmark run for each"'
+description = "Go benchmark: one Deposit on mutex, cas and actor, with more and more goroutines depositing at once (contention)"
+dir = "go"
+run = "go test ./account -run '^$' -bench . -cpu ${usage_cpu?}"
+
+[tasks."go:check"]
+description = "Check the Go code: gofmt and go vet"
+dir = "go"
+run = [
+  'files=$(gofmt -l .); if [ -n "$files" ]; then echo "Not formatted (run gofmt -w .):"; echo "$files"; exit 1; fi',
+  "go vet ./...",
+]
+
+# command `mise rust:run main`
+# command `mise rust:run unsafe`
+# command `mise rust:run unsafe --runs 1000`
+[tasks."rust:run"]
+usage = '''
+arg "[file]" help="Rust file to run, without .rs" default="main" { choices "main" "unsafe" "mutex" }
+flag "--runs <runs>" default="1" help="How many runs, passed to the program as its first command line argument"
+'''
+description = "Run a Rust file: main (default), unsafe or mutex"
+dir = "rust"
+run = "rustc ${usage_file?}.rs && ./${usage_file?} ${usage_runs?}"
+
+[tasks."rust:clean"]
+description = "remove binary files"
+dir = "rust"
+run = "rm -f main && rm -f unsafe && rm -f mutex"
+
+[tasks."actions:lint"]
+description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
+run = "actionlint"

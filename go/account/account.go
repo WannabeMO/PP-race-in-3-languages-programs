@@ -1,4 +1,5 @@
-// Package account holds the shared bank account in three versions
+// Package account holds the shared bank account in several versions,
+// each in its own file.
 package account
 
 type Account interface {
