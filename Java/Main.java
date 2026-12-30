@@ -1,7 +1,8 @@
 package Java;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -9,6 +10,9 @@ import java.util.concurrent.TimeUnit;
 
 
 public class Main{
+
+    //Every thread deposits 1 kr. (the deposit classes write balance + 1)
+    static final int AMOUNT = 1;
 
     public static void main(String[] args) throws InterruptedException {
         Locale.setDefault(Locale.ROOT); //decimal point in the printed numbers, like Go
@@ -33,11 +37,13 @@ public class Main{
 
         switch (variant) {
             case "all" -> {
+                List<Stats> all = new ArrayList<>();
                 for(String v : new String[]{"unsafe", "barrier", "mutex", "confinement"}){
-                    stress(v, threadsFor(v), runs);
+                    all.add(stress(v, threadsFor(v), runs));
                 }
+                Stats.printTable(all);
             }
-            case "unsafe", "barrier", "mutex", "confinement" -> stress(variant, threadsFor(variant), runs);
+            case "unsafe", "barrier", "mutex", "confinement" -> stress(variant, threadsFor(variant), runs).print();
             default -> System.out.println("Unknown variant: " + variant + " (use unsafe, barrier, mutex, confinement or all)");
         }
     }
@@ -48,10 +54,10 @@ public class Main{
         return variant.equals("barrier") ? 2 : 100;
     }
 
-    //Runs one variant the given number of times and prints how many deposits were lost.
+    //Runs one variant the given number of times and counts how many deposits were lost.
     //The time includes creating the bank and the threads
-    public static void stress(String variant, int threadCount, int runs) throws InterruptedException{
-        int expectedAmount = threadCount;
+    public static Stats stress(String variant, int threadCount, int runs) throws InterruptedException{
+        int expectedAmount = threadCount * AMOUNT;
         int balance = 0;
         long lost = 0;
         int runsWithLoss = 0;
@@ -70,27 +76,14 @@ public class Main{
 
             totalTime += (System.nanoTime() - startTime) / 1000000;
 
-            int lostThisRun = expectedAmount - balance;
+            int lostThisRun = (expectedAmount - balance) / AMOUNT;
             lost += lostThisRun;
             if(lostThisRun > 0){
                 runsWithLoss++;
             }
             mostLost = Math.max(mostLost, lostThisRun);
         }
-
-        System.out.println("\n" + variant.toUpperCase());
-
-        if(runs == 1){
-            System.out.println(threadCount + " threads tried to deposit 1kr in the bank account. \n" + balance + "kr is in the balance, there should be " + expectedAmount + "kr. \nThis approach lost " + lost + " of " + expectedAmount + " deposits, this took " + (long) totalTime + " ms");
-        } else {
-            long deposits = (long) runs * threadCount;
-            System.out.printf("%-15s %d%n", "runs", runs);
-            System.out.printf("%-15s %d per run%n", "threads", threadCount);
-            System.out.printf("%-15s %d of %d deposits (%.2f%%)%n", "lost", lost, deposits, 100.0 * lost / deposits);
-            System.out.printf("%-15s %d of %d (%.1f%%)%n", "runs with loss", runsWithLoss, runs, 100.0 * runsWithLoss / runs);
-            System.out.printf("%-15s %d in one run%n", "most lost", mostLost);
-            System.out.printf("%-15s %.3f ms per run on average, %.3f ms in total%n", "time", totalTime / runs, totalTime);
-        }
+        return new Stats(variant, threadCount, runs, balance, lost, runsWithLoss, mostLost, totalTime);
     }
 
     //Confinement: Every thread writes only to its own slot, so no memory is shared between writers.
@@ -98,7 +91,8 @@ public class Main{
     public static int Confinement(int threadCount) throws InterruptedException{
         Bank bank = new Bank();
         int[] depositAmounts = new int[threadCount];
-        CountDownLatch start = new CountDownLatch(1);
+        //The start gate: no thread deposits until all threadCount threads have arrived at it
+        CyclicBarrier start = new CyclicBarrier(threadCount);
 
         //Thread pool called es. It creates new threads as they are needed
         ExecutorService es = Executors.newCachedThreadPool();
@@ -107,8 +101,6 @@ public class Main{
         for(int i = 0; i < threadCount; i++){
             es.execute(new Confinement(depositAmounts, i, start));
         }
-        //Opens the start gate: every thread deposits at once
-        start.countDown();
 
         //no new tasks will be accepted
         es.shutdown();
@@ -127,7 +119,8 @@ public class Main{
     public static int Mutex(int threadCount) throws InterruptedException{
 
         Bank bank = new Bank();
-        CountDownLatch start = new CountDownLatch(1);
+        //The start gate: no thread deposits until all threadCount threads have arrived at it
+        CyclicBarrier start = new CyclicBarrier(threadCount);
 
         //Thread pool called es. It creates new threads as they are needed
         ExecutorService es = Executors.newCachedThreadPool();
@@ -136,8 +129,6 @@ public class Main{
         for(int i = 0; i < threadCount; i++){
             es.execute(new Mutex(bank, start));
         }
-        //Opens the start gate: every thread deposits at once
-        start.countDown();
         //no new tasks will be accepted
         es.shutdown();
 
@@ -152,7 +143,8 @@ public class Main{
     public static int Unsafe(int threadCount, boolean withBarrier) throws InterruptedException{
 
         Bank bank = new Bank();
-        CountDownLatch start = new CountDownLatch(1);
+        //The start gate: no thread deposits until all threadCount threads have arrived at it
+        CyclicBarrier start = new CyclicBarrier(threadCount);
         CyclicBarrier barrier = withBarrier ? new CyclicBarrier(threadCount) : null;
 
         //Thread pool called es. It creates new threads as they are needed
@@ -162,8 +154,6 @@ public class Main{
         for(int i = 0; i < threadCount; i++){
             es.execute(new Unsafe(bank, start, barrier));
         }
-        //Opens the start gate: every thread deposits at once
-        start.countDown();
         //no new tasks will be accepted
         es.shutdown();
 

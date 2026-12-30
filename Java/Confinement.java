@@ -1,5 +1,6 @@
 package Java;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
 
 //One deposit using confinement: each thread owns one slot in the array,
 //so two threads never write to the same memory and no lock is needed
@@ -7,9 +8,9 @@ public class Confinement extends Thread{
 
     public int[] depositAmounts;
     public int i;
-    public CountDownLatch start;
+    public CyclicBarrier start;
     
-    public Confinement(int[] depositAmounts, int i, CountDownLatch start){
+    public Confinement(int[] depositAmounts, int i, CyclicBarrier start){
 
         this.depositAmounts = depositAmounts;
         this.i = i;
@@ -19,9 +20,9 @@ public class Confinement extends Thread{
     //Deposits 1kr in this thread's own slot
     public void run(){
         try {
-            //The start gate: wait until every thread has been started
+            //The start gate: wait until every thread has arrived here
             start.await();
-        } catch (InterruptedException e) {
+        } catch (InterruptedException | BrokenBarrierException e) {
             e.printStackTrace();
             return;
         }
