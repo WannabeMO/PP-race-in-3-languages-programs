@@ -1,19 +1,18 @@
 use std::env;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Barrier, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-const AMOUNT_OF_THREADS: u64 = 1000;
+mod stats;
+use stats::{print_stats, TimeTable};
+
+const AMOUNT_OF_THREADS: u64 = 100;
 const AMOUNT_OF_MONEY: u64 = 1;
-
-struct TimeTable {
-    elapsed_times: Vec<Duration>,
-    moneys: Vec<u64>,
-}
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     let amount_of_runs: u64 = args[1].parse().expect("Expected whole number");
+    let barrier = Arc::new(Barrier::new(AMOUNT_OF_THREADS as usize));
     let mut timetable = TimeTable {
         elapsed_times: Vec::new(),
         moneys: Vec::new(),
@@ -26,7 +25,9 @@ fn main() {
 
         for _i in 0..AMOUNT_OF_THREADS {
             let money = Arc::clone(&money);
+            let barrier = Arc::clone(&barrier);
             threads.push(thread::spawn(move || {
+                barrier.wait(); // the start gate: every thread deposits at once
                 let mut money = money.lock().unwrap();
                 *money += AMOUNT_OF_MONEY;
             }));
@@ -42,10 +43,5 @@ fn main() {
         timetable.moneys.push(*money.lock().unwrap());
     }
 
-    let total: Duration = timetable.elapsed_times.iter().sum();
-    let avg = total / amount_of_runs as u32;
-    println!("average time: {:?}", avg);
-
-    let avg = timetable.moneys.iter().sum::<u64>() / amount_of_runs;
-    println!("average MONEY: {:?}", avg)
+    print_stats(&timetable, AMOUNT_OF_THREADS, AMOUNT_OF_MONEY);
 }

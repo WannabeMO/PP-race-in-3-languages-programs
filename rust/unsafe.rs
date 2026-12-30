@@ -1,15 +1,15 @@
 use std::env;
 use std::sync::{Arc, Barrier};
 use std::thread::{self};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-const AMOUNT_OF_THREADS: u64 = 1000;
+mod stats;
+use stats::{print_stats, TimeTable};
+
+// The loss left to chance: 100 threads deposit at once, with nothing between
+// the read and the write. (barrier.rs forces the loss with 2 threads.)
+const AMOUNT_OF_THREADS: u64 = 100;
 const AMOUNT_OF_MONEY: u64 = 1;
-
-struct TimeTable {
-    elapsed_times: Vec<Duration>,
-    moneys: Vec<u64>,
-}
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -30,7 +30,7 @@ fn main() {
             let barrier = Arc::clone(&barrier);
             threads.push(thread::spawn(move || {
                 let ptr = addr as *mut u64;
-                barrier.wait();
+                barrier.wait(); // the start gate: every thread deposits at once
                 unsafe { *ptr += AMOUNT_OF_MONEY }
             }));
         }
@@ -45,10 +45,5 @@ fn main() {
         timetable.moneys.push(money);
     }
 
-    let total: Duration = timetable.elapsed_times.iter().sum();
-    let avg = total / amount_of_runs as u32;
-    println!("average time: {:?}", avg);
-
-    let avg = timetable.moneys.iter().sum::<u64>() / amount_of_runs;
-    println!("average MONEY: {:?}", avg)
+    print_stats(&timetable, AMOUNT_OF_THREADS, AMOUNT_OF_MONEY);
 }

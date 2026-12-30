@@ -2,7 +2,7 @@ use std::env;
 use std::thread;
 use std::time::{Duration, Instant};
 
-const AMOUNT_OF_THREADS: u64 = 1000;
+const AMOUNT_OF_THREADS: u64 = 100;
 const AMOUNT_OF_MONEY: u64 = 1;
 
 struct TimeTable {
