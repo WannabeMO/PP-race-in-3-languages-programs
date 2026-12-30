@@ -86,7 +86,7 @@ public class Main{
         }
     }
 
-    //Every thread writes only to its own slot, so no memory is shared between writers.
+    //Confinement: Every thread writes only to its own slot, so no memory is shared between writers.
     //The slots are added up after all threads are done
     public static int Confinement(int threadCount) throws InterruptedException{
         Bank bank = new Bank();
@@ -116,17 +116,14 @@ public class Main{
     //All threads share the bank, but a lock lets only one deposit at a time
     public static int Mutex(int threadCount) throws InterruptedException{
 
-        //Create a bank
         Bank bank = new Bank();
-
-        CyclicBarrier barrier = new CyclicBarrier(threadCount);
 
         //Thread pool called es. It creates new threads as they are needed
         ExecutorService es = Executors.newCachedThreadPool();
 
         //Creates one task per deposit and hands it to the pool, which runs it
         for(int i = 0; i < threadCount; i++){
-            es.execute(new Mutex(bank, barrier));
+            es.execute(new Mutex(bank));
         }
         //no new tasks will be accepted
         es.shutdown();
@@ -137,10 +134,9 @@ public class Main{
         return bank.amount;
     }
 
-    //All threads share the bank without a lock, so deposits get lost
+    //All threads share the bank without a lock or confinement
     public static int Unsafe(int threadCount) throws InterruptedException{
 
-        //Create a bank
         Bank bank = new Bank();
 
         CyclicBarrier barrier = new CyclicBarrier(threadCount);

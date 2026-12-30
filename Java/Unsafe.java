@@ -18,7 +18,6 @@ public class Unsafe extends Thread{
     public void run() {
         int balance = bank.amount;
         //The barrier makes every thread read before any thread writes,
-        //so the lost deposits show up in every run
         try {
             barrier.await();
         } catch (InterruptedException | BrokenBarrierException e) {
