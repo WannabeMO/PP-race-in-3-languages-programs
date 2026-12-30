@@ -79,3 +79,28 @@ jobs:
         run: mise run rust:run unsafe
       - name: Run mutex.rs
         run: mise run rust:run mutex
+
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: java
+      - name: Run every variant
+        run: |
+          for v in unsafe mutex confinement; do
+            mise run java:run "$v"
+            echo
+          done
+      - name: Stress run every variant
+        run: mise run java:run main --runs 200
+      # The program prints the losses but exits 0 either way, so check that
+      # the repairs lost nothing. (unsafe loses deposits on purpose.)
+      - name: The repairs lose no deposits
+        run: |
+          for v in mutex confinement; do
+            out=$(mise run java:run "$v" --runs 200)
+            echo "$out"
+            grep -Eq '^missed +0 of' <<< "$out" || { echo "$v lost deposits"; exit 1; }
+          done
