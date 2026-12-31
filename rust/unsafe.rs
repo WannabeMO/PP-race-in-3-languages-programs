@@ -36,7 +36,7 @@ fn main() {
     // The time and the final balance of every run, for print_stats.
     let mut timetable = TimeTable {
         elapsed_times: Vec::new(),
-        moneys: Vec::new(),
+        balances: Vec::new(),
     };
 
     for _j in 0..amount_of_runs {
@@ -79,7 +79,7 @@ fn main() {
         let elapsed_time = now.elapsed();
 
         timetable.elapsed_times.push(elapsed_time);
-        timetable.moneys.push(money);
+        timetable.balances.push(money);
     }
 
     print_stats(variant, &timetable, amount_of_threads, AMOUNT_OF_MONEY);

@@ -5,16 +5,16 @@ use std::time::Duration;
 // One entry per run: how long it took and the balance it ended with.
 pub struct TimeTable {
     pub elapsed_times: Vec<Duration>,
-    pub moneys: Vec<u64>,
+    pub balances: Vec<u64>,
 }
 
 // Prints what was lost over all runs, with the same lines as the Go and Java
 // programs: each run should end with threads * money.
 pub fn print_stats(variant: &str, timetable: &TimeTable, threads: u64, money: u64) {
-    let runs = timetable.moneys.len() as u64;
+    let runs = timetable.balances.len() as u64;
     let expected = threads * money;
     // Deposits lost in each run: the missing kr. divided by the kr. per deposit.
-    let lost: Vec<u64> = timetable.moneys.iter().map(|m| (expected - m) / money).collect();
+    let lost: Vec<u64> = timetable.balances.iter().map(|m| (expected - m) / money).collect();
     let total_lost: u64 = lost.iter().sum();
     let runs_with_loss = lost.iter().filter(|l| **l > 0).count() as u64;
     let most_lost = lost.iter().max().copied().unwrap_or(0);
@@ -30,7 +30,7 @@ pub fn print_stats(variant: &str, timetable: &TimeTable, threads: u64, money: u6
     if runs == 1 {
         // Over many runs the balance differs from run to run, so it is only
         // shown for a single run.
-        println!("{:<15} {} kr.", "balance", timetable.moneys[0]);
+        println!("{:<15} {} kr.", "balance", timetable.balances[0]);
     }
     println!("{:<15} {} of {} deposits ({:.2}%)", "lost", total_lost, deposits, 100.0 * total_lost as f64 / deposits as f64);
     println!("{:<15} {} of {} ({:.1}%)", "runs with loss", runs_with_loss, runs, 100.0 * runs_with_loss as f64 / runs as f64);

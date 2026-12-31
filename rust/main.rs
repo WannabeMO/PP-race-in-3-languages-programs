@@ -1,6 +1,6 @@
 // The program the borrow checker refuses: 100 threads deposit into the same
-// balance with no lock and no unsafe. It does not compile, on purpose. The
-// errors are in appendix B of the report; unsafe.rs and mutex.rs are the two
+// balance with no lock and no unsafe. It does not compile, on purpose:
+// mise run rust:run main shows the errors. unsafe.rs and mutex.rs are the two
 // ways around them.
 use std::env;
 use std::thread;
@@ -11,7 +11,7 @@ const AMOUNT_OF_MONEY: u64 = 1;
 
 struct TimeTable {
     elapsed_times: Vec<Duration>,
-    moneys: Vec<u64>,
+    balances: Vec<u64>,
 }
 
 fn main() {
@@ -20,7 +20,7 @@ fn main() {
     let amount_of_runs: u64 = args[1].parse().expect("Expected whole number");
     let mut timetable = TimeTable {
         elapsed_times: Vec::new(),
-        moneys: Vec::new(),
+        balances: Vec::new(),
     };
 
     for _j in 0..amount_of_runs {
@@ -46,13 +46,13 @@ fn main() {
 
         timetable.elapsed_times.push(elapsed_time);
         // Reading money while the threads still borrow it is refused too (E0503).
-        timetable.moneys.push(money);
+        timetable.balances.push(money);
     }
 
     let total: Duration = timetable.elapsed_times.iter().sum();
     let avg = total / amount_of_runs as u32;
     println!("average time: {:?}", avg);
 
-    let avg = timetable.moneys.iter().sum::<u64>() / amount_of_runs;
+    let avg = timetable.balances.iter().sum::<u64>() / amount_of_runs;
     println!("average MONEY: {:?}", avg)
 }

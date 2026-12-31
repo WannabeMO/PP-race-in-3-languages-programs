@@ -22,7 +22,7 @@ fn main() {
     // The time and the final balance of every run, for print_stats.
     let mut timetable = TimeTable {
         elapsed_times: Vec::new(),
-        moneys: Vec::new(),
+        balances: Vec::new(),
     };
 
     for _j in 0..amount_of_runs {
@@ -59,7 +59,7 @@ fn main() {
 
         timetable.elapsed_times.push(elapsed_time);
         // Every thread is done, but the balance is still behind the lock.
-        timetable.moneys.push(*money.lock().unwrap());
+        timetable.balances.push(*money.lock().unwrap());
     }
 
     print_stats("mutex", &timetable, AMOUNT_OF_THREADS, AMOUNT_OF_MONEY);
