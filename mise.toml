@@ -56,17 +56,22 @@ run = [
 # command `mise rust:run unsafe --runs 1000`
 [tasks."rust:run"]
 usage = '''
-arg "[file]" help="Rust file to run, without .rs" default="main" { choices "main" "unsafe" "mutex" }
+arg "[variant]" help="What to run: main, unsafe, barrier (unsafe.rs with a barrier between the read and the write) or mutex" default="main" { choices "main" "unsafe" "barrier" "mutex" }
 flag "--runs <runs>" default="1" help="How many runs, passed to the program as its first command line argument"
 '''
-description = "Run a Rust file: main (default), unsafe or mutex"
+description = "Run a Rust variant: main (default), unsafe, barrier or mutex"
 dir = "rust"
-run = "rustc ${usage_file?}.rs && ./${usage_file?} ${usage_runs?}"
+# barrier is a variant of unsafe.rs, so it compiles unsafe.rs and passes the variant on.
+run = '''
+file=${usage_variant?}
+[ "$file" = barrier ] && file=unsafe
+rustc "$file.rs" && "./$file" ${usage_runs?} ${usage_variant?}
+'''
 
 [tasks."rust:clean"]
 description = "remove binary files"
 dir = "rust"
-run = "rm -f main && rm -f unsafe && rm -f mutex"
+run = "rm -f main unsafe mutex"
 
 [tasks."actions:lint"]
 description = "Lint the GitHub Actions workflows in .github/workflows (shell steps through shellcheck)"
@@ -76,9 +81,9 @@ run = "actionlint"
 # or `mise run java:run unsafe --runs 1000` (a stress run)
 [tasks."java:run"]
 usage = '''
-arg "[variant]" default="main" help="Variant to run, or main for all of them" { choices "unsafe" "mutex" "confinement" "main" }
+arg "[variant]" default="all" help="Variant to run, or all for every one of them" { choices "unsafe" "barrier" "mutex" "confinement" "all" }
 flag "--runs <runs>" default="1" help="How many times to run each variant; more than 1 is a stress run"
 '''
-description = "Run the Java program: unsafe, mutex, confinement, or main for all of them"
+description = "Run the Java program: unsafe, barrier, mutex, confinement, or all of them"
 dir = "Java"
 run = '"{{env.JAVA_HOME}}/bin/java" Main.java -variant ${usage_variant?} -runs ${usage_runs?}'

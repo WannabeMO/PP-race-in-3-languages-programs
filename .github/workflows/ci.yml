@@ -77,6 +77,8 @@ jobs:
       # main.rs is the program safe Rust refuses to compile, so it is not run here.
       - name: Run unsafe.rs
         run: mise run rust:run unsafe
+      - name: Run unsafe.rs with the barrier
+        run: mise run rust:run barrier
       - name: Run mutex.rs
         run: mise run rust:run mutex
 
@@ -89,18 +91,22 @@ jobs:
           install_args: java
       - name: Run every variant
         run: |
-          for v in unsafe mutex confinement; do
+          for v in unsafe barrier mutex confinement; do
             mise run java:run "$v"
             echo
           done
-      - name: Stress run every variant
-        run: mise run java:run main --runs 200
-      # The program prints the losses but exits 0 either way, so check that
-      # the repairs lost nothing. (unsafe loses deposits on purpose.)
-      - name: The repairs lose no deposits
+      - name: Stress run the unsynchronised variants
+        run: |
+          for v in unsafe barrier; do
+            mise run java:run "$v" --runs 200
+            echo
+          done
+      # The stress run of the repairs. The program prints the losses but exits
+      # 0 either way, so check that the repairs lost nothing.
+      - name: Stress run the repairs, which must lose no deposits
         run: |
           for v in mutex confinement; do
             out=$(mise run java:run "$v" --runs 200)
             echo "$out"
-            grep -Eq '^missed +0 of' <<< "$out" || { echo "$v lost deposits"; exit 1; }
+            grep -Eq '^lost +0 of' <<< "$out" || { echo "$v lost deposits"; exit 1; }
           done
